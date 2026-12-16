@@ -1,0 +1,114 @@
+  @startuml
+  skinparam classAttributeIconSize 0
+
+  class Student {
+    - {static} MIN_BAG_SIZE: int = 1 {readOnly}
+    - {static} MAX_BAG_SIZE: int = 100 {readOnly}
+    - name: String
+    - bagSize: int
+    - locker: Locker
+    + Student(name: String, bagSize: int)
+    + getName(): String
+    + getBagSize(): int
+    - setName(name: String): void
+    + setBagSize(bagSize: int): void
+    + hasLocker(): boolean
+    ~ assignLocker(locker: Locker): void
+    ~ releaseLocker(): void
+    - validateBagSize(bagSize: int): void
+  }
+
+  class Locker {
+    - {static} MIN_SIZE: int = 1 {readOnly}
+    - {static} MAX_SIZE: int = 100 {readOnly}
+    - number: int {readOnly}
+    - size: int {readOnly}
+    - owner: Student
+    + Locker(number: int, size: int)
+    + getNumber(): int
+    + getSize(): int
+    + getOwner(): Student
+    + isFree(): boolean
+    + getEmptySpace(): int
+    + put(student: Student): void
+    + take(): Student
+    + formatStatus(): String
+    + formatReportLine(): String
+  }
+
+  class LockerRoom {
+    - {static} SEP: String {readOnly}
+    - {static} MAX_CAPACITY: int = 10000 {readOnly}
+    - lockers: Locker[] {readOnly}
+    - count: int
+    - nextNumber: int
+    + LockerRoom(capacity: int)
+    + getCount(): int
+    + getCapacity(): int
+    + addLocker(size: int): Locker
+    - findStudentLockerIndex(studentName: String): int
+    + put(student: Student): Locker
+    + take(studentName: String): Locker
+    + findLockerNumber(studentName: String): int
+    + getStatusText(): String
+    + getReportText(): String
+  }
+
+  class Main {
+    - room: LockerRoom
+    + Main()
+    + {static} main(args: String[]): void
+    - run(): void
+    - processCommand(parts: String[], scanner: Scanner): void
+    - createRoom(parts: String[], scanner: Scanner): void
+    - putBag(parts: String[]): void
+    - takeBag(parts: String[]): void
+    - showLockerNumber(parts: String[]): void
+    - requireRoom(): void
+    - requireNoArguments(parts: String[]): void
+    - {static} readInt(text: String, errorMessage: String): int
+    - {static} runTask4(barcode: String): void
+    ~ {static} createSampleRoom(): LockerRoom
+    - {static} isInt(s: String): boolean
+  }
+
+  class LockerTests {
+    - {static} passed: int
+    - {static} failed: int
+    + LockerTests()
+    + {static} main(args: String[]): void
+    + {static} run(): int
+    - {static} tryPut(room: LockerRoom, name: String, bagSize: int): String
+    - {static} tryTake(room: LockerRoom, name: String): String
+    - {static} expectError(input: String, expected: String, action: Runnable): void
+    - {static} check(input: String, expected: String, actual: String): void
+  }
+
+  class "core.Errors" as Errors {
+    - Errors()
+    + {static} argument(message: String): IllegalArgumentException
+    + {static} state(message: String): IllegalStateException
+  }
+
+  Main --> "0..1" LockerRoom : room
+  LockerRoom "1" *-- "0..*" Locker : lockers
+  Locker "0..1" <--> "0..1" Student : owner / locker
+  LockerRoom ..> Student
+  Main ..> Student
+  Main ..> Locker
+  Main ..> LockerTests
+  LockerTests ..> Main
+  LockerTests ..> Student
+  LockerTests ..> Locker
+  LockerTests ..> LockerRoom
+  Main ..> Errors
+  Student ..> Errors
+  Locker ..> Errors
+  LockerRoom ..> Errors
+
+  legend bottom
+    + public, - private, ~ package-private
+    readOnly = final; static = member of the class
+    Main() and LockerTests() are implicit constructors.
+  endlegend
+  @enduml

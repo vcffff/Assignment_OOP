@@ -1,6 +1,8 @@
+import core.Errors;
+
 public class Locker {
-    public static final int MIN_SIZE = 1;
-    public static final int MAX_SIZE = 100;
+    private static final int MIN_SIZE = 1;
+    private static final int MAX_SIZE = 100;
 
     private final int number;
     private final int size;
@@ -8,11 +10,11 @@ public class Locker {
 
     public Locker(int number, int size) {
         if (number <= 0) {
-            throw new IllegalArgumentException("Error: locker number must be positive");
+            throw Errors.argument("locker number must be positive");
         }
         if (size < MIN_SIZE || size > MAX_SIZE) {
-            throw new IllegalArgumentException(
-                "Error: a locker size must be " + MIN_SIZE + "-" + MAX_SIZE
+            throw Errors.argument(
+                "a locker size must be " + MIN_SIZE + "-" + MAX_SIZE
             );
         }
         this.number = number;
@@ -45,24 +47,26 @@ public class Locker {
 
     public void put(Student student) {
         if (student == null) {
-            throw new IllegalArgumentException("Error: student must not be null");
+            throw Errors.argument("student must not be null");
         }
         if (!isFree()) {
-            throw new IllegalStateException("Error: locker " + number + " is already occupied");
+            throw Errors.state("locker " + number + " is already occupied");
         }
         if (student.getBagSize() > size) {
-            throw new IllegalArgumentException(
-                "Error: bag size (" + student.getBagSize() + "l) exceeds locker " + number + " size (" + size + "l)"
+            throw Errors.argument(
+                "bag size (" + student.getBagSize() + "l) exceeds locker " + number + " size (" + size + "l)"
             );
         }
+        student.assignLocker(this);
         this.owner = student;
     }
 
     public Student take() {
         if (isFree()) {
-            throw new IllegalStateException("Error: locker " + number + " is already free");
+            throw Errors.state("locker " + number + " is already free");
         }
         Student currentOwner = this.owner;
+        currentOwner.releaseLocker();
         this.owner = null;
         return currentOwner;
     }

@@ -1,5 +1,8 @@
+import core.Errors;
+
 public class LockerRoom {
     private static final String SEP = System.lineSeparator();
+    private static final int MAX_CAPACITY = 10000;
 
     private final Locker[] lockers;
     private int count;
@@ -7,7 +10,10 @@ public class LockerRoom {
 
     public LockerRoom(int capacity) {
         if (capacity <= 0) {
-            throw new IllegalArgumentException("Error: locker room capacity must be greater than 0");
+            throw Errors.argument("locker room capacity must be greater than 0");
+        }
+        if (capacity > MAX_CAPACITY) {
+            throw Errors.argument("locker room capacity must not exceed " + MAX_CAPACITY);
         }
         this.lockers = new Locker[capacity];
         this.count = 0;
@@ -24,7 +30,7 @@ public class LockerRoom {
 
     public Locker addLocker(int size) {
         if (count >= lockers.length) {
-            throw new IllegalStateException("Error: locker room is full");
+            throw Errors.state("locker room is full");
         }
         Locker locker = new Locker(nextNumber, size);
         lockers[count] = locker;
@@ -48,39 +54,43 @@ public class LockerRoom {
 
     public Locker put(Student student) {
         if (student == null) {
-            throw new IllegalArgumentException("Error: student must not be null");
+            throw Errors.argument("student must not be null");
         }
-        if (findStudentLockerIndex(student.getName()) != -1) {
-            throw new IllegalStateException("Error: " + student.getName() + " already has a locker");
+        String studentName = student.getName();
+        int lockerIndex = findStudentLockerIndex(studentName);
+        boolean alreadyHasLocker = lockerIndex != -1 || student.hasLocker();
+
+        if (alreadyHasLocker) {
+            throw Errors.state(studentName + " already has a locker");
         }
 
-        int bestIndex = -1;
-        int bestSize = Integer.MAX_VALUE;
+        Locker selectedLocker = null;
 
         for (int i = 0; i < count; i++) {
-            Locker candidate = lockers[i];
-            if (candidate.isFree() && candidate.getSize() >= student.getBagSize()) {
-                // Rule 2: smallest free locker fitting the bag; smaller number wins ties.
-                // Iterating in ascending locker number order means strict '<' keeps the smaller number.
-                if (candidate.getSize() < bestSize) {
-                    bestSize = candidate.getSize();
-                    bestIndex = i;
+            Locker currentLocker = lockers[i];
+            boolean bagFits = student.getBagSize() <= currentLocker.getSize();
+
+            if (currentLocker.isFree() && bagFits) {
+                if (selectedLocker == null) {
+                    selectedLocker = currentLocker;
+                } else if (currentLocker.getSize() < selectedLocker.getSize()) {
+                    selectedLocker = currentLocker;
                 }
             }
         }
 
-        if (bestIndex == -1) {
-            throw new IllegalStateException("Error: no free locker for " + student.getName());
+        if (selectedLocker == null) {
+            throw Errors.state("no free locker for " + student.getName());
         }
 
-        lockers[bestIndex].put(student);
-        return lockers[bestIndex];
+        selectedLocker.put(student);
+        return selectedLocker;
     }
 
     public Locker take(String studentName) {
         int index = findStudentLockerIndex(studentName);
         if (index == -1) {
-            throw new IllegalStateException("Error: " + studentName + " has no locker");
+            throw Errors.state(studentName + " has no locker");
         }
         Locker target = lockers[index];
         target.take();
@@ -90,24 +100,24 @@ public class LockerRoom {
     public int findLockerNumber(String studentName) {
         int index = findStudentLockerIndex(studentName);
         if (index == -1) {
-            throw new IllegalStateException("Error: " + studentName + " has no locker");
+            throw Errors.state(studentName + " has no locker");
         }
         return lockers[index].getNumber();
     }
 
     public String getStatusText() {
-        StringBuilder sb = new StringBuilder();
+        StringBuilder text = new StringBuilder();
         for (int i = 0; i < count; i++) {
             if (i > 0) {
-                sb.append(SEP);
+                text.append(SEP);
             }
-            sb.append(lockers[i].formatStatus());
+            text.append(lockers[i].formatStatus());
         }
-        return sb.toString();
+        return text.toString();
     }
 
     public String getReportText() {
-        StringBuilder sb = new StringBuilder();
+        StringBuilder text = new StringBuilder();
         int occupiedCount = 0;
         int freeVolume = 0;
         int occupiedVolume = 0;
@@ -116,10 +126,10 @@ public class LockerRoom {
 
         for (int i = 0; i < count; i++) {
             if (i > 0) {
-                sb.append(SEP);
+                text.append(SEP);
             }
             Locker locker = lockers[i];
-            sb.append(locker.formatReportLine());
+            text.append(locker.formatReportLine());
             if (locker.isFree()) {
                 freeVolume += locker.getSize();
             } else {
@@ -133,13 +143,13 @@ public class LockerRoom {
         }
 
         if (count > 0) {
-            sb.append(SEP);
+            text.append(SEP);
         }
-        sb.append("Occupied lockers: ").append(occupiedCount).append(" of ").append(count).append(SEP);
-        sb.append("Free volume: ").append(freeVolume).append(SEP);
-        sb.append("Occupied volume: ").append(occupiedVolume)
+        text.append("Occupied lockers: ").append(occupiedCount).append(" of ").append(count).append(SEP);
+        text.append("Free volume: ").append(freeVolume).append(SEP);
+        text.append("Occupied volume: ").append(occupiedVolume)
           .append(" (bags ").append(bagsVolume)
           .append(", empty ").append(emptyVolume).append(")");
-        return sb.toString();
+        return text.toString();
     }
 }
